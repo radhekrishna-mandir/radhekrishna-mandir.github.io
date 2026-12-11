@@ -435,7 +435,10 @@ html.js .reveal.in{opacity:1; transform:none}
   .cards.c4{grid-template-columns:repeat(4,1fr)}
   .page-head .wrap{padding-top:48px; padding-bottom:44px}
   .foot-top{grid-template-columns:1.3fr .85fr .75fr 1fr; gap:36px; padding-top:52px; padding-bottom:44px}
-  .foot-bottom .wrap{display:flex; align-items:center; justify-content:space-between; text-align:left; gap:16px}
+  .foot-bottom .wrap{display:grid; grid-template-columns:1fr auto; gap:5px 28px; text-align:left; align-items:center}
+  .foot-bottom .foot-thanks{grid-column:1; grid-row:1}
+  .foot-bottom .foot-legal{grid-column:1; grid-row:2; gap:2px}
+  .foot-bottom .foot-en{grid-column:2; grid-row:1 / span 2; text-align:right; max-width:36ch; align-self:center}
   .foot-copy{font-size:13.5px}
   .sec-split{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.92fr); gap:40px; align-items:start}
 }
