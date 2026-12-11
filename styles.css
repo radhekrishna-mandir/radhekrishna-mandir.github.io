@@ -334,7 +334,7 @@ ul,ol{margin:0; padding:0}
 .foot-bottom{padding:16px 0 calc(18px + env(safe-area-inset-bottom)); background:rgba(0,0,0,.22)}
 .foot-bottom .wrap{display:grid; gap:6px; text-align:center}
 .foot-legal{display:grid; gap:3px}
-.foot-credit{margin:0; font-size:12.5px; line-height:1.6; letter-spacing:.01em; color:rgba(232,216,196,.62)}
+.foot-credit{margin:0; font-size:12px; line-height:1.6; letter-spacing:.01em; color:rgba(232,216,196,.72)}
 .foot-copy{font-size:13px; color:rgba(232,216,196,.8); margin:0}
 .foot-en{font-size:11.5px; color:rgba(232,216,196,.55); margin:0; line-height:1.6}
 .foot-thanks{font-family:var(--serif); font-size:14.5px; color:var(--gold-l); margin:0}
@@ -448,6 +448,7 @@ html.js .reveal.in{opacity:1; transform:none}
   .foot-bottom .foot-legal{grid-column:1; grid-row:2; gap:2px}
   .foot-bottom .foot-en{grid-column:2; grid-row:1 / span 2; text-align:right; max-width:36ch; align-self:center}
   .foot-copy{font-size:13.5px}
+  .foot-credit{font-size:12.5px}
   .sec-split{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.92fr); gap:40px; align-items:start}
 }
 
