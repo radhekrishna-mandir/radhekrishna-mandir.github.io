@@ -105,7 +105,7 @@
     var userStarted = false;
     var userPaused = false;    /* pressed रोकें: muted, but still playing */
     var playing = false;
-    var nudges = 0;
+    var resumeTries = 0;
     var lastNudge = 0;
     var label = audioBtn.querySelector('.naam-audio-label');
     var icon = audioBtn.querySelector('.naam-audio-ico');
@@ -126,11 +126,17 @@
     var nudge = function (force) {
       if (!frame) return;
       var now = Date.now();
-      if (!force && now - lastNudge < 300) return;
-      if (nudges > 40) return;
+      if (!force && now - lastNudge < 400) return;
       lastNudge = now;
-      nudges++;
       send('playVideo');
+    };
+    /* a browser can pause a stream that had no tap of its own: keep asking until it plays */
+    var resume = function () {
+      if (!frame || playing || resumeTries > 12) return;
+      resumeTries++;
+      send('playVideo');
+      if (soundWanted) { send('setVolume', [100]); send('unMute'); }
+      setTimeout(resume, 500);
     };
 
     var applySound = function () {
@@ -170,10 +176,10 @@
       var state = data.info.playerState;
       playing = (state === 1);
       if (playing) {
-        nudges = 0;
+        resumeTries = 0;
         if (soundWanted) applySound();   /* a queued unmute lands the moment playback is live */
       } else if (state === 2 || state === 0) {
-        nudge(true);                     /* paused or ended by the browser: start it again, muted */
+        resume();                        /* paused or ended by the browser: start it again */
       } else if (state === 3 || state === 5) {
         nudge();                         /* cued or buffering: keep asking, rate limited */
       }
@@ -188,15 +194,12 @@
       build();
       setBtn(true);
       if (playing) applySound(); else nudge(true);
-      /* repeat the unmute briefly: mobile players can drop the first command while loading */
+      /* repeat the unmute briefly: players can drop the first command while loading */
       [0, 350, 800, 1500, 2500].forEach(function (d) {
         setTimeout(function () { send('setVolume', [100]); send('unMute'); }, d);
       });
-      var tries = 0;
-      var iv = setInterval(function () {
-        if (playing) { applySound(); if (soundApplied) clearInterval(iv); }
-        else { nudge(); if (++tries > 80) clearInterval(iv); }
-      }, 250);
+      resumeTries = 0;
+      setTimeout(resume, 300);
     };
 
     /* रोकें: silence the stream, never stop it */
