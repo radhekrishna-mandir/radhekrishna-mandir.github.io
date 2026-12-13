@@ -102,6 +102,7 @@
     var frame = null;
     var wantPlay = false;
     var userPaused = false;
+    var userStarted = false;   /* nothing is audible, and the button stays idle, until a real gesture */
     var label = audioBtn.querySelector('.naam-audio-label');
     var icon = audioBtn.querySelector('.naam-audio-ico');
 
@@ -132,6 +133,9 @@
           } catch (e) {}
         }, 250);
         setTimeout(function () { clearInterval(beat); }, 12000);
+        /* pre-buffer the stream muted, so unmuting on the first gesture is immediate */
+        send('mute');
+        send('playVideo');
       });
       audioBox.appendChild(frame);
     };
@@ -142,6 +146,7 @@
       try { data = JSON.parse(e.data); } catch (err) { return; }
       if (!data || !data.info) return;
       var state = data.info.playerState;
+      if (!userStarted) return;                /* muted pre-buffer: not the visitor's playback */
       if (state === 1) {                       /* playing */
         setBtn(true);
       } else if (state === 2 || state === 0) { /* paused / ended */
@@ -152,14 +157,16 @@
     });
 
     var start = function () {
+      userStarted = true;
       wantPlay = true;
       build();
+      send('unMute');
       send('playVideo');
       setBtn(true);
     };
 
     audioBtn.addEventListener('click', function () {
-      if (audioBtn.getAttribute('aria-pressed') === 'true') {
+      if (userStarted && audioBtn.getAttribute('aria-pressed') === 'true') {
         userPaused = true;
         wantPlay = false;
         send('pauseVideo');
