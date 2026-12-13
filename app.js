@@ -90,6 +90,40 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lb.hidden) closeLb(); });
   }
 
+  /* ---- राधा नाम audio: YouTube player built on tap, nothing loaded before ---- */
+  var audioBtn = document.getElementById('naamAudio');
+  var audioBox = document.getElementById('naamPlayer');
+  if (audioBtn && audioBox) {
+    var YT_ID = 'PZW5hLuAi9Y';
+    var frame = null;
+    var audioLabel = audioBtn.querySelector('.naam-audio-label');
+    var audioIcon = audioBtn.querySelector('.naam-audio-ico');
+    var setAudioState = function (on) {
+      audioBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (audioLabel) audioLabel.textContent = on ? 'रोकें' : 'राधा नाम सुनें';
+      if (audioIcon) audioIcon.textContent = on ? '\u23F8' : '\uD83D\uDD0A';
+    };
+    audioBtn.addEventListener('click', function () {
+      if (frame) {
+        /* stop: remove the player, so the next tap starts the naam from the beginning */
+        frame.parentNode.removeChild(frame);
+        frame = null;
+        audioBox.hidden = true;
+        setAudioState(false);
+        return;
+      }
+      frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + YT_ID + '?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+      frame.title = 'राधा नाम पुकार';
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+      frame.setAttribute('allowfullscreen', '');
+      frame.setAttribute('loading', 'lazy');
+      audioBox.appendChild(frame);
+      audioBox.hidden = false;
+      setAudioState(true);
+    });
+  }
+
   /* ---- service worker ---- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
