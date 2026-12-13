@@ -103,6 +103,8 @@
     var wantPlay = false;
     var userPaused = false;
     var userStarted = false;   /* nothing is audible, and the button stays idle, until a real gesture */
+    var prebuffered = false;   /* the stream is running muted, so unmuting is instant */
+    var prebufferTries = 0;
     var label = audioBtn.querySelector('.naam-audio-label');
     var icon = audioBtn.querySelector('.naam-audio-ico');
 
@@ -116,6 +118,13 @@
       try {
         frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
       } catch (e) {}
+    };
+    var prebuffer = function () {
+      /* the player ignores commands until it is ready, so keep asking while it loads */
+      if (prebuffered || userStarted || prebufferTries > 24) return;
+      prebufferTries++;
+      send('mute');
+      send('playVideo');
     };
     var build = function () {
       if (frame) return;
@@ -133,9 +142,7 @@
           } catch (e) {}
         }, 250);
         setTimeout(function () { clearInterval(beat); }, 12000);
-        /* pre-buffer the stream muted, so unmuting on the first gesture is immediate */
-        send('mute');
-        send('playVideo');
+        prebuffer();
       });
       audioBox.appendChild(frame);
     };
@@ -146,8 +153,13 @@
       try { data = JSON.parse(e.data); } catch (err) { return; }
       if (!data || !data.info) return;
       var state = data.info.playerState;
-      if (!userStarted) return;                /* muted pre-buffer: not the visitor's playback */
+      if (!userStarted) {                      /* muted pre-buffer: not the visitor's playback */
+        if (state === 1) prebuffered = true;
+        else prebuffer();
+        return;
+      }
       if (state === 1) {                       /* playing */
+        prebuffered = true;
         setBtn(true);
       } else if (state === 2 || state === 0) { /* paused / ended */
         setBtn(false);
