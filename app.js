@@ -91,20 +91,22 @@
   }
 
   /* ---- राधा नाम audio ----
-     The player is built as soon as the page loads (muted-invisible, bottom corner),
-     so a tap starts the naam straight away instead of waiting for YouTube.
-     Playback also begins by itself on the visitor's first gesture on the page.
-     It never starts before a gesture, and never restarts after the visitor stops it. */
+     A hidden YouTube player (official embed, never visible) is created on page load and
+     starts playing muted, so the stream is already buffering before anyone taps.
+     The first gesture on the page unmutes it. रोकें mutes instead of pausing, so the
+     stream keeps running and the sound comes back with no wait. */
   var audioBtn = document.getElementById('naamAudio');
   var audioBox = document.getElementById('naamPlayer');
   if (audioBtn && audioBox) {
     var YT_ID = 'PZW5hLuAi9Y';
     var frame = null;
-    var wantPlay = false;
-    var userPaused = false;
-    var userStarted = false;   /* nothing is audible, and the button stays idle, until a real gesture */
-    var prebuffered = false;   /* the stream is running muted, so unmuting is instant */
-    var prebufferTries = 0;
+    var soundWanted = false;   /* the visitor wants to hear it */
+    var soundApplied = false;  /* unmute already sent for this activation */
+    var userStarted = false;
+    var userPaused = false;    /* pressed रोकें: muted, but still playing */
+    var playing = false;
+    var nudges = 0;
+    var lastNudge = 0;
     var label = audioBtn.querySelector('.naam-audio-label');
     var icon = audioBtn.querySelector('.naam-audio-ico');
 
@@ -119,18 +121,30 @@
         frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
       } catch (e) {}
     };
-    var prebuffer = function () {
-      /* the player ignores commands until it is ready, so keep asking while it loads */
-      if (prebuffered || userStarted || prebufferTries > 24) return;
-      prebufferTries++;
-      send('mute');
+
+    /* never let the stream stop: a running (muted) stream is what makes the sound instant */
+    var nudge = function (force) {
+      if (!frame) return;
+      var now = Date.now();
+      if (!force && now - lastNudge < 300) return;
+      if (nudges > 40) return;
+      lastNudge = now;
+      nudges++;
       send('playVideo');
     };
+
+    var applySound = function () {
+      if (!soundWanted || soundApplied) return;
+      soundApplied = true;
+      send('setVolume', [100]);
+      send('unMute');
+    };
+
     var build = function () {
       if (frame) return;
       frame = document.createElement('iframe');
       frame.src = 'https://www.youtube-nocookie.com/embed/' + YT_ID +
-        '?enablejsapi=1&autoplay=0&rel=0&playsinline=1&modestbranding=1';
+        '?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1';
       frame.title = 'राधा नाम पुकार';
       frame.allow = 'autoplay; encrypted-media; picture-in-picture';
       frame.setAttribute('allowfullscreen', '');
@@ -140,9 +154,10 @@
           try {
             frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'naam', channel: 'widget' }), '*');
           } catch (e) {}
-        }, 250);
-        setTimeout(function () { clearInterval(beat); }, 12000);
-        prebuffer();
+        }, 200);
+        setTimeout(function () { clearInterval(beat); }, 20000);
+        send('mute');
+        nudge(true);
       });
       audioBox.appendChild(frame);
     };
@@ -153,41 +168,50 @@
       try { data = JSON.parse(e.data); } catch (err) { return; }
       if (!data || !data.info) return;
       var state = data.info.playerState;
-      if (!userStarted) {                      /* muted pre-buffer: not the visitor's playback */
-        if (state === 1) prebuffered = true;
-        else prebuffer();
-        return;
-      }
-      if (state === 1) {                       /* playing */
-        prebuffered = true;
-        setBtn(true);
-      } else if (state === 2 || state === 0) { /* paused / ended */
-        setBtn(false);
-      } else if (wantPlay) {                   /* cued, unstarted or buffering: ask again */
-        send('playVideo');
+      playing = (state === 1);
+      if (playing) {
+        nudges = 0;
+        if (soundWanted) applySound();   /* a queued unmute lands the moment playback is live */
+      } else if (state === 2 || state === 0) {
+        nudge(true);                     /* paused or ended by the browser: start it again, muted */
+      } else if (state === 3 || state === 5) {
+        nudge();                         /* cued or buffering: keep asking, rate limited */
       }
     });
 
-    var start = function () {
+    /* ask for the sound, and make sure it lands even if the player is still loading */
+    var startSound = function () {
       userStarted = true;
-      wantPlay = true;
+      userPaused = false;
+      soundWanted = true;
+      soundApplied = false;
       build();
-      send('unMute');
-      send('setVolume', [100]);
-      send('playVideo');
       setBtn(true);
+      if (playing) applySound(); else nudge(true);
+      /* repeat the unmute briefly: mobile players can drop the first command while loading */
+      [0, 350, 800, 1500, 2500].forEach(function (d) {
+        setTimeout(function () { send('setVolume', [100]); send('unMute'); }, d);
+      });
+      var tries = 0;
+      var iv = setInterval(function () {
+        if (playing) { applySound(); if (soundApplied) clearInterval(iv); }
+        else { nudge(); if (++tries > 80) clearInterval(iv); }
+      }, 250);
+    };
+
+    /* रोकें: silence the stream, never stop it */
+    var muteSound = function () {
+      userPaused = true;
+      soundWanted = false;
+      soundApplied = false;
+      send('setVolume', [0]);
+      send('mute');
+      setBtn(false);
+      nudge(true);
     };
 
     audioBtn.addEventListener('click', function () {
-      if (userStarted && audioBtn.getAttribute('aria-pressed') === 'true') {
-        userPaused = true;
-        wantPlay = false;
-        send('pauseVideo');
-        setBtn(false);
-      } else {
-        userPaused = false;
-        start();
-      }
+      if (soundWanted) muteSound(); else startSound();
     });
 
     /* first gesture anywhere on the page starts the naam, once */
@@ -196,8 +220,8 @@
       document.removeEventListener('keydown', onFirstGesture, true);
       document.removeEventListener('scroll', onFirstGesture, true);
       if (audioBtn.contains(e.target)) return;   /* the button's own click handles that tap */
-      if (userPaused) return;
-      start();
+      if (userPaused || soundWanted) return;
+      startSound();
     };
     document.addEventListener('pointerdown', onFirstGesture, true);
     document.addEventListener('keydown', onFirstGesture, true);
