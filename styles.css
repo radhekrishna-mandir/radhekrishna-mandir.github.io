@@ -22,6 +22,18 @@
   --head-h:62px;
 }
 
+/* ---------- fixed page background: Jagannath, Baladeva, Subhadra ---------- */
+.page-bg{
+  position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:var(--cream) url(assets/img/jagannath-wide-1280.webp) center/cover no-repeat;
+}
+.page-bg::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(180deg, rgba(251,244,232,.86) 0%, rgba(251,244,232,.91) 45%, rgba(251,244,232,.88) 100%);
+}
+@media (min-width:1400px){ .page-bg{background-image:url(assets/img/jagannath-wide-1920.webp)} }
+@media (max-width:760px){ .page-bg{background-image:url(assets/img/jagannath-tall-800.webp)} }
+
 /* ---------- base ---------- */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
