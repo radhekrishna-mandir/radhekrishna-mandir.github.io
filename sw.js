@@ -3,7 +3,7 @@
    Pages: network first, so a new deploy shows up on the next load.
    Assets: cache first with a background refresh.
    Offline: falls back to the cached copy of the page, then to the home page. */
-const VERSION = '2026-12-13-7';
+const VERSION = '2026-12-13-8';
 const CACHE = 'rk-mandir-' + VERSION;
 
 const PAGES = [
