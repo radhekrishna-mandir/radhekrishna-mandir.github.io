@@ -113,10 +113,10 @@
       if (label) label.textContent = on ? 'रोकें' : 'राधा नाम सुनें';
       if (icon) icon.textContent = on ? '\u23F8' : '\uD83D\uDD0A';
     };
-    var send = function (func) {
+    var send = function (func, args) {
       if (!frame) return;
       try {
-        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
       } catch (e) {}
     };
     var prebuffer = function () {
@@ -173,6 +173,7 @@
       wantPlay = true;
       build();
       send('unMute');
+      send('setVolume', [100]);
       send('playVideo');
       setBtn(true);
     };
