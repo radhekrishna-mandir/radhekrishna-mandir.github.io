@@ -142,16 +142,21 @@
       else { userMuted = true; naam.muted = true; setBtn(false); }
     });
 
-    /* the first tap, key or scroll anywhere brings the sound in, once */
+    /* the first real tap, key or scroll brings the sound in.
+       A scroll that arrives before the browser allows sound must not use up the
+       one attempt, so the listeners stay until playback actually starts. */
     var firstGesture = function (e) {
-      document.removeEventListener('pointerdown', firstGesture, true);
-      document.removeEventListener('keydown', firstGesture, true);
-      document.removeEventListener('touchstart', firstGesture, true);
-      document.removeEventListener('scroll', firstGesture, true);
       if (audioBtn.contains(e.target)) return;
       if (userMuted) return;
       soundOn();
     };
+    var stopListening = function () {
+      document.removeEventListener('pointerdown', firstGesture, true);
+      document.removeEventListener('keydown', firstGesture, true);
+      document.removeEventListener('touchstart', firstGesture, true);
+      document.removeEventListener('scroll', firstGesture, true);
+    };
+    naam.addEventListener('playing', function () { if (!naam.muted) stopListening(); });
     document.addEventListener('pointerdown', firstGesture, true);
     document.addEventListener('keydown', firstGesture, true);
     document.addEventListener('touchstart', firstGesture, true);
