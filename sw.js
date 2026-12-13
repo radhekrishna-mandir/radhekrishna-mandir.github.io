@@ -3,7 +3,7 @@
    Pages: network first, so a new deploy shows up on the next load.
    Assets: cache first with a background refresh.
    Offline: falls back to the cached copy of the page, then to the home page. */
-const VERSION = '2026-12-13-11';
+const VERSION = '2026-12-13-12';
 const CACHE = 'rk-mandir-' + VERSION;
 
 const PAGES = [
@@ -18,8 +18,8 @@ const PAGES = [
 ];
 
 const ASSETS = [
-  './styles.css?v=2',
-  './app.js?v=2',
+  './styles.css?v=3',
+  './app.js?v=3',
   './manifest.json?v=2',
   './icon-192.png',
   './icon-512.png',
@@ -32,7 +32,8 @@ const ASSETS = [
   './assets/fonts/noto-dev.woff2',
   './assets/fonts/noto-lat.woff2',
   './assets/fonts/tiro-dev.woff2',
-  './assets/fonts/tiro-lat.woff2'
+  './assets/fonts/tiro-lat.woff2',
+  './assets/audio/radha-naam.m4a'
 ];
 
 self.addEventListener('install', function (event) {

@@ -91,22 +91,18 @@
   }
 
   /* ---- राधा नाम audio ----
-     A hidden YouTube player (official embed, never visible) is created on page load and
-     starts playing muted, so the stream is already buffering before anyone taps.
-     The first gesture on the page unmutes it. रोकें mutes instead of pausing, so the
-     stream keeps running and the sound comes back with no wait. */
+     One small looping audio file of our own. It tries to start the moment the page
+     opens; when the browser blocks sound without a gesture, the first tap, key or
+     scroll starts it. रोकें mutes instead of pausing, so the sound comes back at once. */
   var audioBtn = document.getElementById('naamAudio');
-  var audioBox = document.getElementById('naamPlayer');
-  if (audioBtn && audioBox) {
-    var YT_ID = 'PZW5hLuAi9Y';
-    var frame = null;
-    var soundWanted = false;   /* the visitor wants to hear it */
-    var soundApplied = false;  /* unmute already sent for this activation */
-    var userStarted = false;
-    var userPaused = false;    /* pressed रोकें: muted, but still playing */
-    var playing = false;
-    var resumeTries = 0;
-    var lastNudge = 0;
+  if (audioBtn) {
+    var naam = new Audio('assets/audio/radha-naam.m4a');
+    naam.loop = true;
+    naam.preload = 'auto';
+    naam.volume = 1;
+    naam.setAttribute('playsinline', '');
+    window.__naam = naam;   /* small handle so the player state can be checked from outside */
+    var userMuted = false;
     var label = audioBtn.querySelector('.naam-audio-label');
     var icon = audioBtn.querySelector('.naam-audio-ico');
 
@@ -115,122 +111,51 @@
       if (label) label.textContent = on ? 'रोकें' : 'राधा नाम सुनें';
       if (icon) icon.textContent = on ? '\u23F8' : '\uD83D\uDD0A';
     };
-    var send = function (func, args) {
-      if (!frame) return;
-      try {
-        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
-      } catch (e) {}
-    };
 
-    /* never let the stream stop: a running (muted) stream is what makes the sound instant */
-    var nudge = function (force) {
-      if (!frame) return;
-      var now = Date.now();
-      if (!force && now - lastNudge < 400) return;
-      lastNudge = now;
-      send('playVideo');
-    };
-    /* a browser can pause a stream that had no tap of its own: keep asking until it plays */
-    var resume = function () {
-      if (!frame || playing || resumeTries > 12) return;
-      resumeTries++;
-      send('playVideo');
-      if (soundWanted) { send('setVolume', [100]); send('unMute'); }
-      setTimeout(resume, 500);
-    };
-
-    var applySound = function () {
-      if (!soundWanted || soundApplied) return;
-      soundApplied = true;
-      send('setVolume', [100]);
-      send('unMute');
-    };
-
-    var build = function () {
-      if (frame) return;
-      frame = document.createElement('iframe');
-      frame.src = 'https://www.youtube-nocookie.com/embed/' + YT_ID +
-        '?enablejsapi=1&autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1';
-      frame.title = 'राधा नाम पुकार';
-      frame.allow = 'autoplay; encrypted-media; picture-in-picture';
-      frame.setAttribute('allowfullscreen', '');
-      frame.addEventListener('load', function () {
-        /* handshake: the player then reports its state back to this page */
-        var beat = setInterval(function () {
-          try {
-            frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'naam', channel: 'widget' }), '*');
-          } catch (e) {}
-        }, 200);
-        setTimeout(function () { clearInterval(beat); }, 20000);
-        send('mute');
-        nudge(true);
-      });
-      audioBox.appendChild(frame);
-    };
-
-    window.addEventListener('message', function (e) {
-      if (String(e.origin).indexOf('youtube') === -1) return;
-      var data;
-      try { data = JSON.parse(e.data); } catch (err) { return; }
-      if (!data || !data.info) return;
-      var state = data.info.playerState;
-      playing = (state === 1);
-      if (playing) {
-        resumeTries = 0;
-        if (soundWanted) applySound();   /* a queued unmute lands the moment playback is live */
-      } else if (state === 2 || state === 0) {
-        resume();                        /* paused or ended by the browser: start it again */
-      } else if (state === 3 || state === 5) {
-        nudge();                         /* cued or buffering: keep asking, rate limited */
-      }
-    });
-
-    /* ask for the sound, and make sure it lands even if the player is still loading */
-    var startSound = function () {
-      userStarted = true;
-      userPaused = false;
-      soundWanted = true;
-      soundApplied = false;
-      build();
-      setBtn(true);
-      if (playing) applySound(); else nudge(true);
-      /* repeat the unmute briefly: players can drop the first command while loading */
-      [0, 350, 800, 1500, 2500].forEach(function (d) {
-        setTimeout(function () { send('setVolume', [100]); send('unMute'); }, d);
-      });
-      resumeTries = 0;
-      setTimeout(resume, 300);
-    };
-
-    /* रोकें: silence the stream, never stop it */
-    var muteSound = function () {
-      userPaused = true;
-      soundWanted = false;
-      soundApplied = false;
-      send('setVolume', [0]);
-      send('mute');
+    /* a silent stream that is already running is what makes the first tap instant */
+    var playMuted = function () {
+      naam.muted = true;
+      var p = naam.play();
+      if (p && p.catch) p.catch(function () {});
       setBtn(false);
-      nudge(true);
     };
+
+    var soundOn = function () {
+      userMuted = false;
+      naam.muted = false;
+      if (naam.paused) {
+        var p = naam.play();
+        if (p && p.catch) p.catch(function () { playMuted(); });
+      }
+      setBtn(true);
+    };
+
+    naam.addEventListener('playing', function () { if (!naam.muted) setBtn(true); });
+
+    /* try to start by itself with sound; if the browser refuses, run it silently */
+    var auto = naam.play();
+    if (auto && auto.then) auto.then(function () { setBtn(true); }, playMuted);
+    else setBtn(true);
 
     audioBtn.addEventListener('click', function () {
-      if (soundWanted) muteSound(); else startSound();
+      if (userMuted || naam.muted) { soundOn(); }
+      else { userMuted = true; naam.muted = true; setBtn(false); }
     });
 
-    /* first gesture anywhere on the page starts the naam, once */
-    var onFirstGesture = function (e) {
-      document.removeEventListener('pointerdown', onFirstGesture, true);
-      document.removeEventListener('keydown', onFirstGesture, true);
-      document.removeEventListener('scroll', onFirstGesture, true);
-      if (audioBtn.contains(e.target)) return;   /* the button's own click handles that tap */
-      if (userPaused || soundWanted) return;
-      startSound();
+    /* the first tap, key or scroll anywhere brings the sound in, once */
+    var firstGesture = function (e) {
+      document.removeEventListener('pointerdown', firstGesture, true);
+      document.removeEventListener('keydown', firstGesture, true);
+      document.removeEventListener('touchstart', firstGesture, true);
+      document.removeEventListener('scroll', firstGesture, true);
+      if (audioBtn.contains(e.target)) return;
+      if (userMuted) return;
+      soundOn();
     };
-    document.addEventListener('pointerdown', onFirstGesture, true);
-    document.addEventListener('keydown', onFirstGesture, true);
-    document.addEventListener('scroll', onFirstGesture, true);
-
-    build();   /* preload now: the first tap must not wait for YouTube */
+    document.addEventListener('pointerdown', firstGesture, true);
+    document.addEventListener('keydown', firstGesture, true);
+    document.addEventListener('touchstart', firstGesture, true);
+    document.addEventListener('scroll', firstGesture, true);
   }
 
   /* ---- service worker ---- */

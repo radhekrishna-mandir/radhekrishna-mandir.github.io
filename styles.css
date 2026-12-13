@@ -175,8 +175,6 @@ ul,ol{margin:0; padding:0}
 .naam-audio-ico{font-size:11px; line-height:1}
 
 /* the player itself is never shown: it sits off-screen, preloaded, playing only the sound */
-.naam-player{position:fixed; left:-10000px; top:0; width:200px; height:120px; overflow:hidden; pointer-events:none}
-.naam-player iframe{display:block; width:200px; height:120px; border:0}
 /* on narrow screens the control stays in the same thin band: words to the left, control to the right */
 @media (max-width:759px){
   .naam-track{justify-content:flex-start}
