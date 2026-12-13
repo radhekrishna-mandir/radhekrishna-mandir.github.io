@@ -143,7 +143,6 @@
       if (!data || !data.info) return;
       var state = data.info.playerState;
       if (state === 1) {                       /* playing */
-        audioBox.classList.add('on');
         setBtn(true);
       } else if (state === 2 || state === 0) { /* paused / ended */
         setBtn(false);
@@ -156,7 +155,6 @@
       wantPlay = true;
       build();
       send('playVideo');
-      audioBox.classList.add('on');
       setBtn(true);
     };
 
