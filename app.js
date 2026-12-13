@@ -90,38 +90,102 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lb.hidden) closeLb(); });
   }
 
-  /* ---- राधा नाम audio: YouTube player built on tap, nothing loaded before ---- */
+  /* ---- राधा नाम audio ----
+     The player is built as soon as the page loads (muted-invisible, bottom corner),
+     so a tap starts the naam straight away instead of waiting for YouTube.
+     Playback also begins by itself on the visitor's first gesture on the page.
+     It never starts before a gesture, and never restarts after the visitor stops it. */
   var audioBtn = document.getElementById('naamAudio');
   var audioBox = document.getElementById('naamPlayer');
   if (audioBtn && audioBox) {
     var YT_ID = 'PZW5hLuAi9Y';
     var frame = null;
-    var audioLabel = audioBtn.querySelector('.naam-audio-label');
-    var audioIcon = audioBtn.querySelector('.naam-audio-ico');
-    var setAudioState = function (on) {
+    var wantPlay = false;
+    var userPaused = false;
+    var label = audioBtn.querySelector('.naam-audio-label');
+    var icon = audioBtn.querySelector('.naam-audio-ico');
+
+    var setBtn = function (on) {
       audioBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (audioLabel) audioLabel.textContent = on ? 'रोकें' : 'राधा नाम सुनें';
-      if (audioIcon) audioIcon.textContent = on ? '\u23F8' : '\uD83D\uDD0A';
+      if (label) label.textContent = on ? 'रोकें' : 'राधा नाम सुनें';
+      if (icon) icon.textContent = on ? '\u23F8' : '\uD83D\uDD0A';
     };
-    audioBtn.addEventListener('click', function () {
-      if (frame) {
-        /* stop: remove the player, so the next tap starts the naam from the beginning */
-        frame.parentNode.removeChild(frame);
-        frame = null;
-        audioBox.hidden = true;
-        setAudioState(false);
-        return;
-      }
+    var send = function (func) {
+      if (!frame) return;
+      try {
+        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+      } catch (e) {}
+    };
+    var build = function () {
+      if (frame) return;
       frame = document.createElement('iframe');
-      frame.src = 'https://www.youtube-nocookie.com/embed/' + YT_ID + '?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + YT_ID +
+        '?enablejsapi=1&autoplay=0&rel=0&playsinline=1&modestbranding=1';
       frame.title = 'राधा नाम पुकार';
       frame.allow = 'autoplay; encrypted-media; picture-in-picture';
       frame.setAttribute('allowfullscreen', '');
-      frame.setAttribute('loading', 'lazy');
+      frame.addEventListener('load', function () {
+        /* handshake: the player then reports its state back to this page */
+        var beat = setInterval(function () {
+          try {
+            frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'naam', channel: 'widget' }), '*');
+          } catch (e) {}
+        }, 250);
+        setTimeout(function () { clearInterval(beat); }, 12000);
+      });
       audioBox.appendChild(frame);
-      audioBox.hidden = false;
-      setAudioState(true);
+    };
+
+    window.addEventListener('message', function (e) {
+      if (String(e.origin).indexOf('youtube') === -1) return;
+      var data;
+      try { data = JSON.parse(e.data); } catch (err) { return; }
+      if (!data || !data.info) return;
+      var state = data.info.playerState;
+      if (state === 1) {                       /* playing */
+        audioBox.classList.add('on');
+        setBtn(true);
+      } else if (state === 2 || state === 0) { /* paused / ended */
+        setBtn(false);
+      } else if (wantPlay) {                   /* cued, unstarted or buffering: ask again */
+        send('playVideo');
+      }
     });
+
+    var start = function () {
+      wantPlay = true;
+      build();
+      send('playVideo');
+      audioBox.classList.add('on');
+      setBtn(true);
+    };
+
+    audioBtn.addEventListener('click', function () {
+      if (audioBtn.getAttribute('aria-pressed') === 'true') {
+        userPaused = true;
+        wantPlay = false;
+        send('pauseVideo');
+        setBtn(false);
+      } else {
+        userPaused = false;
+        start();
+      }
+    });
+
+    /* first gesture anywhere on the page starts the naam, once */
+    var onFirstGesture = function (e) {
+      document.removeEventListener('pointerdown', onFirstGesture, true);
+      document.removeEventListener('keydown', onFirstGesture, true);
+      document.removeEventListener('scroll', onFirstGesture, true);
+      if (audioBtn.contains(e.target)) return;   /* the button's own click handles that tap */
+      if (userPaused) return;
+      start();
+    };
+    document.addEventListener('pointerdown', onFirstGesture, true);
+    document.addEventListener('keydown', onFirstGesture, true);
+    document.addEventListener('scroll', onFirstGesture, true);
+
+    build();   /* preload now: the first tap must not wait for YouTube */
   }
 
   /* ---- service worker ---- */
