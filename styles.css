@@ -530,3 +530,18 @@ html.js .reveal.in{opacity:1; transform:none}
   .gal img{transition:none}
   .btn{transition:none}
 }
+
+/* ---------- admin-managed blocks: दर्शन समय, कार्यक्रम ---------- */
+.adm-block{margin-top:20px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.adm-h{font-family:var(--serif);font-size:1.05rem;color:var(--maroon);margin:0 0 8px}
+.adm-list{list-style:none;margin:0;padding:0}
+.adm-list li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.adm-list li:last-child{border-bottom:0;padding-bottom:0}
+.adm-l{color:var(--ink2);font-size:.96rem}
+.adm-v{font-weight:600;color:var(--maroon);white-space:nowrap}
+.adm-events{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.adm-events li{display:flex;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.adm-date{flex:0 0 auto;font-family:var(--serif);font-weight:700;color:var(--saffron);font-size:.95rem;min-width:80px}
+.adm-ev-b b{display:block;color:var(--maroon);margin-bottom:2px}
+.adm-ev-b p{margin:0;color:var(--ink2);font-size:.92rem}
+@media (max-width:520px){.adm-events li{flex-direction:column;gap:6px}.adm-date{min-width:0}}
